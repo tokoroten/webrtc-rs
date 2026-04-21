@@ -455,6 +455,32 @@ WEBRTC_EXPORT void webrtc_PeerConnectionDependencies_set_proxy(
   deps->allocator->set_proxy(agent, pi);
 }
 
+// Create a BasicPortAllocator on the dependencies struct and constrain its
+// UDP port range. Matches libwebrtc's PortAllocator::SetPortRange contract:
+// inclusive bounds, both values must be valid ports, min <= max. Useful
+// when the deployment environment (e.g. a Docker container on vast.ai /
+// tensordock) only exposes a fixed UDP port to the public internet — by
+// binding libwebrtc on exactly that port we avoid needing TURN relays.
+// If `allocator` was already created by set_proxy, just updates the range
+// on it; otherwise creates a fresh BasicPortAllocator using the supplied
+// NetworkManager + PacketSocketFactory (both from ConnectionContext).
+WEBRTC_EXPORT void webrtc_PeerConnectionDependencies_set_port_range(
+    struct webrtc_PeerConnectionDependencies* self,
+    struct webrtc_NetworkManager* network_manager,
+    struct webrtc_PacketSocketFactory* socket_factory,
+    int32_t min_port, int32_t max_port) {
+  auto deps = reinterpret_cast<webrtc::PeerConnectionDependencies*>(self);
+  if (deps->allocator == nullptr) {
+    auto* nm = reinterpret_cast<webrtc::NetworkManager*>(network_manager);
+    auto* sf = reinterpret_cast<webrtc::PacketSocketFactory*>(socket_factory);
+    RTC_CHECK(nm != nullptr);
+    RTC_CHECK(sf != nullptr);
+    deps->allocator = std::make_unique<webrtc::BasicPortAllocator>(
+        webrtc::CreateEnvironment(), nm, sf);
+  }
+  deps->allocator->SetPortRange(min_port, max_port);
+}
+
 WEBRTC_EXPORT void webrtc_PeerConnectionDependencies_set_tls_cert_verifier(
     struct webrtc_PeerConnectionDependencies* self,
     struct webrtc_SSLCertificateVerifier_unique* tls_cert_verifier) {

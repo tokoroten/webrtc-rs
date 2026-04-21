@@ -116,6 +116,12 @@ WEBRTC_EXPORT void webrtc_PeerConnectionDependencies_set_proxy(
     size_t proxy_password_len,
     const char* proxy_agent,
     size_t proxy_agent_len);
+WEBRTC_EXPORT void webrtc_PeerConnectionDependencies_set_port_range(
+    struct webrtc_PeerConnectionDependencies* self,
+    struct webrtc_NetworkManager* network_manager,
+    struct webrtc_PacketSocketFactory* socket_factory,
+    int32_t min_port,
+    int32_t max_port);
 WEBRTC_EXPORT void webrtc_PeerConnectionDependencies_set_tls_cert_verifier(
     struct webrtc_PeerConnectionDependencies* self,
     struct webrtc_SSLCertificateVerifier_unique* tls_cert_verifier);

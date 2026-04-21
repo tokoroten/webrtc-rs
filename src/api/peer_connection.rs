@@ -1416,6 +1416,37 @@ impl PeerConnectionDependencies {
         }
     }
 
+    /// Constrain the BasicPortAllocator to a specific UDP port range. Both
+    /// `min_port` and `max_port` are inclusive; passing the same value twice
+    /// pins libwebrtc to exactly that port.
+    ///
+    /// Creates the allocator if `set_proxy` has not been called yet. Use
+    /// `context.default_network_manager()` and `context.default_socket_factory()`
+    /// from the `ConnectionContext` returned by
+    /// `PeerConnectionFactory::create_modular`.
+    ///
+    /// Primary use case: running libwebrtc inside a container whose
+    /// public UDP port is fixed (e.g. `docker -p 9444:9444/udp` on vast.ai
+    /// / tensordock). Pinning lets the server reach the matching external
+    /// port mapping without a TURN relay.
+    pub fn set_port_range(
+        &mut self,
+        network_manager: NetworkManagerRef<'_>,
+        socket_factory: PacketSocketFactoryRef<'_>,
+        min_port: u16,
+        max_port: u16,
+    ) {
+        unsafe {
+            ffi::webrtc_PeerConnectionDependencies_set_port_range(
+                self.raw.as_ptr(),
+                network_manager.as_ptr(),
+                socket_factory.as_ptr(),
+                min_port as i32,
+                max_port as i32,
+            );
+        }
+    }
+
     pub fn set_tls_cert_verifier(&mut self, tls_cert_verifier: SSLCertificateVerifier) {
         let raw = tls_cert_verifier.into_raw();
         unsafe {
